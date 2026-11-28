@@ -360,10 +360,10 @@
       : `A single ${inr(amount)} invested on ${sv}, valued on the last trading day. CAGR = the one point-to-point annualised return — it differs from the rolling-average above, which averages many overlapping ${h}-year windows (over-counting strong early periods).`;
 
     const cad=isSIP?"monthly SIP · windows start 1st & 15th":"daily cadence";
-    document.getElementById("projCol").textContent=isSIP?"Proj. value of ₹1L/mo SIP":"Proj. value of ₹1L lumpsum";
+    document.getElementById("projCol").textContent=isSIP?`Proj. value · ₹1L/mo SIP for ${h}Y`:`Proj. value · ₹1L lumpsum for ${h}Y`;
     document.getElementById("rollCompNote").textContent=isSIP
-      ? "Typical-window estimate: a ₹1,00,000 monthly SIP grown at each index's AVERAGE rolling window return over the horizon. This averages many overlapping windows and can read much higher than your actual Full-Period XIRR below when returns were front-loaded. Fixed at ₹1L/month, independent of the Amount input."
-      : "Typical-window estimate: a one-time ₹1,00,000 grown at each index's AVERAGE rolling window return over the horizon. This averages many overlapping windows and can differ from the actual Full-Period CAGR below. Fixed at ₹1L, independent of the Amount input.";
+      ? `Typical-window estimate: a ₹1,00,000 monthly SIP for ${h} years (${Math.round(h*12)} installments, ₹${(Math.round(h*12)).toLocaleString("en-IN")} lakh invested) grown at each index's AVERAGE rolling return. This averages many overlapping windows and can read much higher than your actual Full-Period XIRR below when returns were front-loaded. Fixed at ₹1L/month, independent of the Amount input.`
+      : `Typical-window estimate: a one-time ₹1,00,000 held for ${h} years, grown at each index's AVERAGE rolling return. This averages many overlapping windows and can differ from the actual Full-Period CAGR below. Fixed at ₹1L, independent of the Amount input.`;
     document.getElementById("meta").textContent=`${nWin} rolling windows · ${isSIP?"SIP (exact XIRR)":"Lumpsum (CAGR)"} · ${h}-yr horizon · ${cad} · ${basis==="tri"?"TRI":"Price"} basis · ${sv} → ${ev}`;
     status.className="status ok";status.textContent=`SIMULATION COMPLETE — ${nWin} rolling windows (${mode}, ${h}Y, ${basis.toUpperCase()}).`;
     document.getElementById("rollTitle").textContent=`Rolling ${h}-Year Return (plotted at each window's end date)`;
