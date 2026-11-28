@@ -87,7 +87,7 @@
     <h2>Inputs</h2>
     <label for="mode">Investment Mode</label>
     <select id="mode" data-testid="input-mode">
-      <option value="SIP">SIP (monthly · rolls 1st &amp; 15th)</option>
+      <option value="SIP">SIP (monthly · 1st of every month)</option>
       <option value="Lumpsum">Lumpsum (roll daily)</option>
     </select>
     <label for="amount">Amount (₹)</label>
@@ -292,7 +292,7 @@
     const sipAnchorMs=[];{const y0=new Date(startTS).getUTCFullYear(),y1=new Date(endTS).getUTCFullYear();
       for(let y=y0;y<=y1;y++)for(let mo=0;mo<12;mo++)for(const day of [1,15]){const ms=Date.UTC(y,mo,day);if(ms>=startTS&&ms<=endTS)sipAnchorMs.push(ms);}sipAnchorMs.sort((a,b)=>a-b);}
     const anchorAll=sipAnchorMs.map(ms=>({ms,day:new Date(ms).getUTCDate(),ci:lowerBound(ms)})).filter(o=>o.ci>=0&&TS[o.ci]<=endTS);
-    const anchorIdx=anchorAll.length?anchorAll.filter(o=>o.day===anchorAll[0].day):[];
+    const anchorIdx=anchorAll.filter(o=>o.day===1);
     const firstAnchorMs=anchorIdx.length?anchorIdx[0].ms:startTS;
 
     if(!isSIP){
@@ -356,7 +356,7 @@
     document.getElementById("fpColReturn").textContent=isSIP?"Period XIRR":"Period CAGR";
     document.getElementById("fpTitle").textContent=`Full-Period Result — ${isSIP?"SIP (XIRR)":"Lumpsum (CAGR)"} · ${sv} → ${ev}`;
     document.getElementById("fpMeta").textContent=isSIP
-      ? `A ${inr(amount)} monthly SIP (12/yr) on the ${anchorIdx.length?(anchorIdx[0].day===1?"1st":"15th"):"1st"} of every month from ${sv} to ${ev}, valued on the last trading day.${incAmt>0?` Step-up: +${inr(incAmt)} every ${incMonths} month(s).`:``} XIRR = money-weighted annual return. It can be well below the rolling-average above when gains were front-loaded — in a long SIP, more than half your money is invested in the later years, so recent flat/falling prices weigh heavily.`
+      ? `A ${inr(amount)} monthly SIP (12/yr) on the 1st of every month from ${sv} to ${ev}, valued on the last trading day.${incAmt>0?` Step-up: +${inr(incAmt)} every ${incMonths} month(s).`:``} XIRR = money-weighted annual return. It can be well below the rolling-average above when gains were front-loaded — in a long SIP, more than half your money is invested in the later years, so recent flat/falling prices weigh heavily.`
       : `A single ${inr(amount)} invested on ${sv}, valued on the last trading day. CAGR = the one point-to-point annualised return — it differs from the rolling-average above, which averages many overlapping ${h}-year windows (over-counting strong early periods).`;
 
     const cad=isSIP?"monthly SIP · windows start 1st & 15th":"daily cadence";
@@ -401,7 +401,7 @@
     lastEquity={series:eqSeries,dates:eqIdx.map(i=>D.dates[i]),xLabels:eqIdx.map(i=>D.dates[i]),yFmt:inrShort,baseZero:true,mode,hoverIndex:eqIdx.length-1,basisLabel:basis==="tri"?"TRI":"Price",isSIP};
     document.getElementById("equityTitle").textContent=isSIP?"Equity Curve — SIP value vs amount invested":"Equity Curve — value of your lumpsum";
     document.getElementById("equitySub").textContent=isSIP
-      ? `Value of a ${inr(amount)} monthly SIP (${anchorIdx.length?(anchorIdx[0].day===1?"1st":"15th"):"1st"} of each month)${incAmt>0?` + step-up ${inr(incAmt)}/${incMonths}mo`:``} over the period, vs the cumulative amount invested (grey). Hover to read values.`
+      ? `Value of a ${inr(amount)} monthly SIP (1st of each month)${incAmt>0?` + step-up ${inr(incAmt)}/${incMonths}mo`:``} over the period, vs the cumulative amount invested (grey). Hover to read values.`
       : `Growth of a single ${inr(amount)} invested at the sample start. Hover to read the value and index level at any date.`;
 
     // distribution — fixed return-band buckets, bars
