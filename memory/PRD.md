@@ -78,3 +78,4 @@ Quant investors, factor-cycle analysts, SIP-vs-Lumpsum advisors, Excel power use
 - Step-up (every N months, +₹X) unchanged; applies per window and full period.
 - Verified: MMQ50 Price 2021-01-01→2026-09-29 3Y: 66 windows, Avg 19.84%, Median 15.35%, FP XIRR 9.49% on ₹17.25L; step-up ₹5k/12mo → ₹25.50L invested, XIRR 8.50%.
 - 2026-11-28: SIP dropdown renamed "SIP (monthly · 1st of every month)". Full-period XIRR + equity curve ALWAYS use the 1st of each month (first 1st on/after Sample Start). Rolling windows still start on 1st & 15th.
+- 2026-11-28 BUG: live site reverted to 24/yr because build/template.html edits weren't in the GitHub commits; the refresh Action rebuilds index.html from template.html. Fix: `git add build/template.html` after every template edit. Also synced the bot's latest.json (data through 2026-11-27) back into the app.

@@ -87,7 +87,7 @@
     <h2>Inputs</h2>
     <label for="mode">Investment Mode</label>
     <select id="mode" data-testid="input-mode">
-      <option value="SIP">SIP (1st &amp; 15th · 24/yr)</option>
+      <option value="SIP">SIP (monthly · 1st of every month)</option>
       <option value="Lumpsum">Lumpsum (roll daily)</option>
     </select>
     <label for="amount">Amount (₹)</label>
@@ -174,7 +174,7 @@
 </div>
 
 <div class="foot">Data: official NSE / NSE Indices (niftyindices.com), aligned to actual trading days. Research/education only.
-  Lumpsum rolls daily; SIP rolls on the 1st &amp; 15th of each month (mapped to the next trading day). Self-contained — no internet required.
+  Lumpsum rolls daily; SIP is a monthly (12/yr) SIP; rolling windows start on every 1st &amp; 15th — two separate monthly SIP series, 24 rolling points/yr (mapped to the next trading day). Self-contained — no internet required.
   <span id="lastRefreshed"></span></div>
 
 <script>/*__DATA__*/</script>
@@ -264,7 +264,7 @@
     function pushWindow(si,ei,cflows){
       sIdx.push(si);eIdx.push(ei);endDates.push(D.dates[ei]);
       const activeK=useBlend?KEYS.filter(k=>w[k]>0):[];
-      if(cflows){ // SIP (twice-monthly, step-up aware)
+      if(cflows){ // SIP (monthly, step-up aware)
         KEYS.forEach(k=>{
           let bad=(S[k][ei]==null),u=0;const cf=[];
           for(const c of cflows){const px=S[k][c.ci];if(px==null){bad=true;break;}u+=c.amt/px;cf.push({a:-c.amt,t:(TS[c.ci]-TS[si])/YMS});}
@@ -291,16 +291,17 @@
     const amtFor=(startMs,ms)=>amount+Math.floor(monthsBetween(startMs,ms)/incMonths)*incAmt;
     const sipAnchorMs=[];{const y0=new Date(startTS).getUTCFullYear(),y1=new Date(endTS).getUTCFullYear();
       for(let y=y0;y<=y1;y++)for(let mo=0;mo<12;mo++)for(const day of [1,15]){const ms=Date.UTC(y,mo,day);if(ms>=startTS&&ms<=endTS)sipAnchorMs.push(ms);}sipAnchorMs.sort((a,b)=>a-b);}
-    const anchorIdx=sipAnchorMs.map(ms=>({ms,ci:lowerBound(ms)})).filter(o=>o.ci>=0&&TS[o.ci]<=endTS);
+    const anchorAll=sipAnchorMs.map(ms=>({ms,day:new Date(ms).getUTCDate(),ci:lowerBound(ms)})).filter(o=>o.ci>=0&&TS[o.ci]<=endTS);
+    const anchorIdx=anchorAll.filter(o=>o.day===1);
     const firstAnchorMs=anchorIdx.length?anchorIdx[0].ms:startTS;
 
     if(!isSIP){
       for(let i=firstIdx;i<=lastIdx;i++){const mt=TS[i]+h*YMS;const m=lowerBound(mt);
         if(m<0||TS[m]>endTS)break; if(m<=i)continue; pushWindow(i,m,null);}
     }else{
-      for(let p=0;p<anchorIdx.length;p++){const A=anchorIdx[p].ms,si=anchorIdx[p].ci;
+      for(let p=0;p<anchorAll.length;p++){const A=anchorAll[p].ms,si=anchorAll[p].ci,dd=anchorAll[p].day;
         const endCal=A+h*YMS,ei=lowerBound(endCal);if(ei<0||TS[ei]>endTS||ei<=si)continue;
-        const cflows=[];for(let q=p;q<anchorIdx.length&&anchorIdx[q].ms<endCal;q++){const ci=anchorIdx[q].ci;if(ci<ei)cflows.push({ci,amt:amtFor(A,anchorIdx[q].ms)});}
+        const cflows=[];for(let q=p;q<anchorAll.length&&anchorAll[q].ms<endCal;q++){if(anchorAll[q].day!==dd)continue;const ci=anchorAll[q].ci;if(ci<ei)cflows.push({ci,amt:amtFor(A,anchorAll[q].ms)});}
         if(cflows.length===0)continue; pushWindow(si,ei,cflows);}
     }
     const nWin=endDates.length;
@@ -355,15 +356,15 @@
     document.getElementById("fpColReturn").textContent=isSIP?"Period XIRR":"Period CAGR";
     document.getElementById("fpTitle").textContent=`Full-Period Result — ${isSIP?"SIP (XIRR)":"Lumpsum (CAGR)"} · ${sv} → ${ev}`;
     document.getElementById("fpMeta").textContent=isSIP
-      ? `A ${inr(amount)} SIP on BOTH the 1st & 15th of every month (24/yr) from ${sv} to ${ev}, valued on the last trading day.${incAmt>0?` Step-up: +${inr(incAmt)} every ${incMonths} month(s).`:``} XIRR = money-weighted annual return. It can be well below the rolling-average above when gains were front-loaded — in a long SIP, more than half your money is invested in the later years, so recent flat/falling prices weigh heavily.`
+      ? `A ${inr(amount)} monthly SIP (12/yr) on the 1st of every month from ${sv} to ${ev}, valued on the last trading day.${incAmt>0?` Step-up: +${inr(incAmt)} every ${incMonths} month(s).`:``} XIRR = money-weighted annual return. It can be well below the rolling-average above when gains were front-loaded — in a long SIP, more than half your money is invested in the later years, so recent flat/falling prices weigh heavily.`
       : `A single ${inr(amount)} invested on ${sv}, valued on the last trading day. CAGR = the one point-to-point annualised return — it differs from the rolling-average above, which averages many overlapping ${h}-year windows (over-counting strong early periods).`;
 
-    const cad=isSIP?"1st & 15th (twice-monthly)":"daily";
-    document.getElementById("projCol").textContent=isSIP?"Proj. value of ₹1L/mo SIP":"Proj. value of ₹1L lumpsum";
+    const cad=isSIP?"monthly SIP · windows start 1st & 15th":"daily cadence";
+    document.getElementById("projCol").textContent=isSIP?`Proj. value · ₹1L/mo SIP for ${h}Y`:`Proj. value · ₹1L lumpsum for ${h}Y`;
     document.getElementById("rollCompNote").textContent=isSIP
-      ? "Typical-window estimate: a ₹1,00,000 monthly SIP grown at each index's AVERAGE rolling window return over the horizon. This averages many overlapping windows and can read much higher than your actual Full-Period XIRR below when returns were front-loaded. Fixed at ₹1L/month, independent of the Amount input."
-      : "Typical-window estimate: a one-time ₹1,00,000 grown at each index's AVERAGE rolling window return over the horizon. This averages many overlapping windows and can differ from the actual Full-Period CAGR below. Fixed at ₹1L, independent of the Amount input.";
-    document.getElementById("meta").textContent=`${nWin} rolling windows · ${isSIP?"SIP (exact XIRR)":"Lumpsum (CAGR)"} · ${h}-yr horizon · ${cad} cadence · ${basis==="tri"?"TRI":"Price"} basis · ${sv} → ${ev}`;
+      ? `Typical-window estimate: a ₹1,00,000 monthly SIP for ${h} years (${Math.round(h*12)} installments, ₹${(Math.round(h*12)).toLocaleString("en-IN")} lakh invested) grown at each index's AVERAGE rolling return. This averages many overlapping windows and can read much higher than your actual Full-Period XIRR below when returns were front-loaded. Fixed at ₹1L/month, independent of the Amount input.`
+      : `Typical-window estimate: a one-time ₹1,00,000 held for ${h} years, grown at each index's AVERAGE rolling return. This averages many overlapping windows and can differ from the actual Full-Period CAGR below. Fixed at ₹1L, independent of the Amount input.`;
+    document.getElementById("meta").textContent=`${nWin} rolling windows · ${isSIP?"SIP (exact XIRR)":"Lumpsum (CAGR)"} · ${h}-yr horizon · ${cad} · ${basis==="tri"?"TRI":"Price"} basis · ${sv} → ${ev}`;
     status.className="status ok";status.textContent=`SIMULATION COMPLETE — ${nWin} rolling windows (${mode}, ${h}Y, ${basis.toUpperCase()}).`;
     document.getElementById("rollTitle").textContent=`Rolling ${h}-Year Return (plotted at each window's end date)`;
 
@@ -400,7 +401,7 @@
     lastEquity={series:eqSeries,dates:eqIdx.map(i=>D.dates[i]),xLabels:eqIdx.map(i=>D.dates[i]),yFmt:inrShort,baseZero:true,mode,hoverIndex:eqIdx.length-1,basisLabel:basis==="tri"?"TRI":"Price",isSIP};
     document.getElementById("equityTitle").textContent=isSIP?"Equity Curve — SIP value vs amount invested":"Equity Curve — value of your lumpsum";
     document.getElementById("equitySub").textContent=isSIP
-      ? `Value of a ${inr(amount)} SIP (1st & 15th, 24/yr)${incAmt>0?` + step-up ${inr(incAmt)}/${incMonths}mo`:``} over the period, vs the cumulative amount invested (grey). Hover to read values.`
+      ? `Value of a ${inr(amount)} monthly SIP (1st of each month)${incAmt>0?` + step-up ${inr(incAmt)}/${incMonths}mo`:``} over the period, vs the cumulative amount invested (grey). Hover to read values.`
       : `Growth of a single ${inr(amount)} invested at the sample start. Hover to read the value and index level at any date.`;
 
     // distribution — fixed return-band buckets, bars
